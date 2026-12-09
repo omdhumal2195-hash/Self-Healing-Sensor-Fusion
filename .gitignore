@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+dataset/
+outputs/
+checkpoints/
+*.pt
+
+# KITTI Dataset - do not upload to GitHub
+dataset/kitti/
+

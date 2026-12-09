@@ -1,0 +1,8 @@
+image_width: 1242
+image_height: 375
+max_points: 120000
+max_rotation_deg: 2.0
+max_translation_m: 0.20
+depth_scale_m: 80.0
+batch_size: 4
+learning_rate: 0.0002
