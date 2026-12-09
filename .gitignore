@@ -1,10 +1,21 @@
-__pycache__/
+﻿__pycache__/
 .venv/
 dataset/
-outputs/
 checkpoints/
 *.pt
+*.npy
+*_backup.py
 
-# KITTI Dataset - do not upload to GitHub
-dataset/kitti/
+# Keep only selected project outputs
+outputs/
+!outputs/
+outputs/*
 
+!outputs/results/
+outputs/results/*
+!outputs/results/summary.md
+
+!outputs/classical_baseline/
+outputs/classical_baseline/*
+!outputs/classical_baseline/before_correction.png
+!outputs/classical_baseline/after_correction.png

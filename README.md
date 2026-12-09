@@ -1,89 +1,238 @@
+
 # Self-Healing Sensor Fusion
+## Camera-LiDAR Calibration Drift Detection and Correction Prototype
 
-A starter implementation for targetless camera–LiDAR extrinsic calibration drift detection and correction.
+### 1. Project Overview
 
-## What this version contains
+Self-Healing Sensor Fusion is an experimental computer vision and sensor fusion project focused on camera-LiDAR calibration drift analysis.
 
-- KITTI odometry sequence loader (`image_2`, `velodyne`, `calib.txt`)
-- LiDAR-to-camera projection and depth-map generation
-- Synthetic rotation/translation drift injection
-- Before/after overlay visualisation
-- A PyTorch CNN regressor that predicts a 6-DoF correction
-- A simple temporal drift/confidence monitor
-- Evaluation script for rotation and translation error
+The project uses the KITTI Raw dataset to study how calibration errors affect LiDAR point projection onto camera images.
 
-> **Important:** This is a working research starter, not a finished or safety-certified vehicle calibration system. Train and evaluate it on real KITTI sequences before claiming performance. The learned model needs a representative dataset and enough GPU/CPU time.
+It introduces controlled synthetic rotation and translation perturbations, analyzes pixel displacement, evaluates drift detection, and experiments with classical optimization, deep learning, and multi-frame fusion approaches.
 
-## 1. Environment
+The current implementation is a research prototype and does not yet provide a validated real-time self-healing system.
 
-Python 3.10–3.12 is recommended. From this folder:
+### 2. Technologies Used
+
+- Python
+- PyTorch
+- NumPy
+- OpenCV
+- SciPy
+- Matplotlib
+- KITTI Raw Dataset
+- Convolutional Neural Networks (CNN)
+- 3D Geometry and Coordinate Transformations
+- LiDAR Point Cloud Processing
+- Camera-LiDAR Sensor Calibration
+
+### 3. Implemented Modules
+
+1. KITTI Raw dataset loading.
+2. Camera-LiDAR calibration loading.
+3. LiDAR point cloud projection onto camera images.
+4. Synthetic rotation and translation drift generation.
+5. Before-and-after calibration visualization.
+6. Pixel displacement analysis.
+7. Threshold-based drift detection.
+8. Multi-frame drift evaluation.
+9. CNN-based calibration correction experiment.
+10. Classical optimization-based calibration correction.
+11. Experimental multi-frame correction fusion.
+12. Rotation and translation error evaluation.
+13. CPU evaluation runtime measurement.
+
+### 4. Drift Detection Results
+
+Dataset: KITTI Raw  
+Frames evaluated: 20  
+Detection threshold: 3.0 pixels
+
+| Perturbation | Mean Shift | Median Shift | P90 Shift | Detection |
+|---|---:|---:|---:|---|
+| No Drift | 0.000 px | 0.000 px | 0.000 px | No Drift |
+| Rotation Y - 0.25° | 3.770 px | 3.529 px | 4.824 px | Detected |
+| Rotation Y - 0.50° | 7.530 px | 7.052 px | 9.621 px | Detected |
+| Rotation Y - 1.00° | 15.023 px | 14.084 px | 19.139 px | Detected |
+| Rotation Y - 2.00° | 29.902 px | 28.084 px | 37.878 px | Detected |
+| Translation X - 5 cm | 3.129 px | 2.875 px | 5.409 px | Detected |
+| Translation X - 10 cm | 6.241 px | 5.743 px | 10.803 px | Detected |
+| Translation X - 20 cm | 12.416 px | 11.448 px | 21.548 px | Detected |
+
+### 5. Drift Classification Evaluation
+
+Synthetic evaluation across 20 frames and 8 test conditions.
+
+| Metric | Result |
+|---|---:|
+| True Positive | 134 |
+| False Positive | 0 |
+| True Negative | 20 |
+| False Negative | 6 |
+| Precision | 100.00% |
+| Recall | 95.71% |
+| Accuracy | 96.25% |
+
+These metrics are based on synthetic test conditions and a 3-pixel threshold. They should not be interpreted as real-world vehicle performance.
+
+The confidence score is heuristic and is not a statistically calibrated probability.
+
+### 6. Classical Calibration Baseline
+
+A multi-frame classical optimization approach was implemented using image edges and distance transforms.
+
+Test configuration:
+- KITTI frames: 10
+- Point sampling step: 10
+- Optimization method: Powell
+- Optimized parameters: Pitch and Translation X
+- Injected pitch drift: +0.5°
+- Injected translation X drift: +0.10 m
+
+Results:
+
+| Parameter | Injected Drift | Estimated Correction |
+|---|---:|---:|
+| Pitch | +0.50000° | -0.52722° |
+| Translation X | +0.10000 m | -0.10998 m |
+
+Residual calibration error:
+- Rotation: 0.02722°
+- Translation: 1.00251 cm
+
+Alignment score:
+- Before correction: 9.42540
+- After correction: 9.32711
+- Improvement: approximately 1.04%
+
+This experiment demonstrates recovery of the tested pitch and X translation perturbations. It does not establish full 6-DoF calibration correction.
+
+Output images:
+- `outputs/classical_baseline/before_correction.png`
+- `outputs/classical_baseline/after_correction.png`
+
+### 7. CNN Model Evaluation
+
+A CNN-based calibration correction model was trained and evaluated experimentally.
+
+Evaluation configuration:
+- Checkpoint: `checkpoints/fixed_8_frames/best.pt`
+- Evaluation frames: 80
+- Random seed: 42
+- Device: CPU
+
+Results:
+
+| Metric | CNN Result |
+|---|---:|
+| Mean Rotation Error | 1.1269° |
+| Median Rotation Error | 1.1140° |
+| Mean Translation Error | 11.5630 cm |
+| Median Translation Error | 10.9695 cm |
+
+Per-axis rotation error:
+- Roll: 0.5771°
+- Pitch: 0.6244°
+- Yaw: 0.5498°
+
+Per-axis translation error:
+- X: 5.6516 cm
+- Y: 5.9545 cm
+- Z: 6.0861 cm
+
+The CNN did not outperform the zero-correction baseline in this evaluation. Further model development and validation are required.
+
+### 8. Multi-Frame Fusion Experiment
+
+A multi-frame prediction fusion experiment was implemented to combine correction estimates from multiple frames.
+
+The experiment executed successfully and generated before-and-after visualization outputs.
+
+However, the fused correction did not improve calibration error compared with the zero-correction baseline in the tested case.
+
+This module remains experimental.
+
+### 9. Runtime Evaluation
+
+Hardware: CPU  
+Evaluation frames: 80
+
+| Metric | Result |
+|---|---:|
+| Total Evaluation Time | 6.67 seconds |
+| Average Evaluation Time | 0.083 seconds/frame |
+
+This is the total evaluation pipeline time per frame, not isolated CNN inference latency.
+
+### 10. How to Run
+
+Activate the virtual environment:
 
 ```powershell
-py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
 ```
 
-Install the PyTorch build appropriate for your machine from https://pytorch.org/get-started/locally/ if the default install does not match your hardware.
-
-## 2. Dataset layout
-
-Download the **KITTI Odometry** dataset (image sequences and Velodyne scans) and extract it like this:
-
-```text
-dataset/
-  sequences/
-    00/
-      image_2/
-        000000.png
-      velodyne/
-        000000.bin
-      calib.txt
-    01/
-      ...
-```
-
-The calibration file must contain `P2`, `R0_rect`, and `Tr_velo_to_cam` entries.
-
-## 3. Milestone 1 — project LiDAR onto image
+Run drift detection:
 
 ```powershell
-python main.py visualize --root dataset --sequence 00 --frame 0
+python detect_drift.py
 ```
 
-The script saves `outputs/overlay_00_000000.png` and `outputs/depth_00_000000.png`.
-
-Inject a known calibration error:
+Run classical baseline:
 
 ```powershell
-python main.py visualize --root dataset --sequence 00 --frame 0 --yaw 0.5 --tx 0.10
+python correct_calibration.py
 ```
 
-Angles are degrees; translations are metres.
-
-## 4. Milestone 2 — create synthetic training data and train
+Run CNN evaluation:
 
 ```powershell
-python main.py train --root dataset --sequence 00 --epochs 5 --limit 300
+python main.py evaluate --weights checkpoints/fixed_8_frames/best.pt --limit 80 --seed 42 --device cpu
 ```
 
-This creates random calibration perturbations on the fly. The target is the inverse perturbation (the correction that returns to the factory calibration). Start with a small subset. Increase sequences and epochs only after checking the overlays.
-
-## 5. Predict correction / evaluate
+Check available commands:
 
 ```powershell
-python main.py predict --root dataset --sequence 00 --frame 0 --weights checkpoints/best.pt --yaw 0.5 --tx 0.10
-python main.py evaluate --root dataset --sequence 00 --weights checkpoints/best.pt --limit 100
+python main.py --help
 ```
 
-The first command compares the deliberately perturbed projection with the corrected projection.
+### 11. Current Limitations
 
-## Notes and limitations
+- Experiments use synthetic calibration perturbations.
+- Evaluation uses 443 paired frames from one KITTI Raw drive.
+- Drift detection was evaluated on 20 frames from the available drive.
+- The CNN did not outperform the zero-correction baseline.
+- Multi-frame CNN fusion did not demonstrate improved correction.
+- Classical correction is limited to pitch and translation X.
+- Alignment improvement in the classical experiment was approximately 1.04%.
+- Confidence is heuristic, not statistically calibrated.
+- Drive-level train/test separation has not been established.
+- nuScenes cross-dataset generalization has not been evaluated.
+- Real-world online calibration correction has not been validated.
 
-- This starter uses KITTI Odometry calibration and the `image_2` camera.
-- Train/test separation must be by **drive/sequence**, never by neighbouring frames. Do not report training-sequence results as generalisation.
-- The model predicts Euler-angle rotation corrections plus XYZ translation. This is convenient for a starter implementation; rotation representations and loss scaling should be studied before a stronger system.
-- A single-frame confidence estimate is only a heuristic. The temporal monitor smooths recent drift scores but is not a calibrated probability.
-- A real cross-dataset claim requires a separate nuScenes data adapter and testing with no retraining. That adapter is not included in this first starter.
-- The classical baseline, online runtime optimisation, ROS 2 integration, and rigorous uncertainty calibration remain follow-up milestones.
+### 12. Future Improvements
+
+- Improve CNN training and generalization.
+- Evaluate on additional independent KITTI drives.
+- Implement robust full 6-DoF calibration correction.
+- Improve multi-frame temporal fusion.
+- Evaluate drift detection across different scene types.
+- Validate on nuScenes without retraining.
+- Measure isolated model inference latency.
+- Add uncertainty-aware correction and insufficient-information handling.
+
+### 13. Dataset
+
+KITTI Raw Dataset:
+
+https://www.cvlibs.net/datasets/kitti/raw_data.php
+
+Dataset usage is subject to the KITTI dataset terms and license.
+
+### 14. Project Status
+
+**Status: Experimental Research Prototype**
+
+The project currently demonstrates camera-LiDAR projection, synthetic calibration drift analysis, threshold-based drift detection, a classical correction experiment, and experimental CNN-based correction and fusion.
+
+The results show promising synthetic drift detection behavior, while reliable automatic 6-DoF self-healing remains future work.
